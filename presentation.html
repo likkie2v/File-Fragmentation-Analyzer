@@ -1,0 +1,1425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>File Fragmentation Analyzer | OS Mini Project Presentation</title>
+  <style>
+    :root {
+      --bg-primary: #0a0e17;
+      --bg-secondary: #131b2e;
+      --bg-card: #1a243b;
+      --accent-cyan: #00d2ff;
+      --accent-blue: #3a7bd5;
+      --accent-purple: #9d4edd;
+      --accent-green: #00f5d4;
+      --accent-amber: #ffb703;
+      --accent-red: #ff4d6d;
+      --text-main: #f0f4f8;
+      --text-muted: #94a3b8;
+      --border-color: rgba(255, 255, 255, 0.1);
+      --font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-primary);
+      color: var(--text-main);
+      font-family: var(--font-family);
+      overflow: hidden;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Top Presentation Bar */
+    header.deck-header {
+      background: rgba(19, 27, 46, 0.85);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border-color);
+      padding: 10px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 100;
+    }
+
+    .project-meta {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .project-badge {
+      background: linear-gradient(135deg, var(--accent-blue), var(--accent-cyan));
+      color: #051026;
+      font-weight: 700;
+      font-size: 0.75rem;
+      padding: 4px 10px;
+      border-radius: 20px;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+    }
+
+    .project-title-header {
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    .speaker-indicator {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      padding: 5px 14px;
+      border-radius: 20px;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+
+    .speaker-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--accent-green);
+      box-shadow: 0 0 8px var(--accent-green);
+    }
+
+    .header-controls {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .timer-display {
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--accent-cyan);
+      background: rgba(0, 0, 0, 0.4);
+      padding: 4px 12px;
+      border-radius: 6px;
+      border: 1px solid rgba(0, 210, 255, 0.3);
+      cursor: pointer;
+    }
+
+    .timer-display.warning {
+      color: var(--accent-amber);
+      border-color: var(--accent-amber);
+    }
+
+    .timer-display.danger {
+      color: var(--accent-red);
+      border-color: var(--accent-red);
+      animation: pulse 1s infinite alternate;
+    }
+
+    @keyframes pulse {
+      from { opacity: 1; }
+      to { opacity: 0.5; }
+    }
+
+    button.btn-ctrl {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
+      padding: 6px 14px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s ease;
+    }
+
+    button.btn-ctrl:hover {
+      background: var(--accent-blue);
+      color: #fff;
+      border-color: var(--accent-blue);
+    }
+
+    /* Main Slide Deck Area */
+    main.deck-container {
+      flex: 1;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .slide {
+      position: absolute;
+      width: 92%;
+      max-width: 1250px;
+      height: 86vh;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 40px 48px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6);
+      display: flex;
+      flex-direction: column;
+      opacity: 0;
+      transform: translateX(40px) scale(0.98);
+      pointer-events: none;
+      transition: opacity 0.35s ease, transform 0.35s ease;
+      overflow-y: auto;
+    }
+
+    .slide.active {
+      opacity: 1;
+      transform: translateX(0) scale(1);
+      pointer-events: auto;
+      z-index: 10;
+    }
+
+    /* Slide Header */
+    .slide-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 24px;
+      border-bottom: 1px solid var(--border-color);
+      padding-bottom: 16px;
+    }
+
+    .slide-category {
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: var(--accent-cyan);
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .slide-title {
+      font-size: 1.9rem;
+      font-weight: 700;
+      color: #fff;
+      background: linear-gradient(90deg, #ffffff, #c7d2fe);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .slide-meta-badge {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 4px;
+    }
+
+    .speaker-tag {
+      background: rgba(0, 210, 255, 0.12);
+      border: 1px solid var(--accent-cyan);
+      color: var(--accent-cyan);
+      padding: 4px 10px;
+      border-radius: 12px;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+
+    .time-tag {
+      color: var(--text-muted);
+      font-size: 0.75rem;
+    }
+
+    /* Slide Body Grid & Content */
+    .slide-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+      height: 100%;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 20px;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .card.highlight {
+      border-color: var(--accent-cyan);
+      background: linear-gradient(180deg, rgba(0, 210, 255, 0.05), var(--bg-card));
+    }
+
+    .card-title {
+      font-size: 1.15rem;
+      font-weight: 600;
+      color: var(--accent-cyan);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .bullet-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .bullet-list li {
+      position: relative;
+      padding-left: 22px;
+      font-size: 0.95rem;
+      line-height: 1.5;
+      color: #e2e8f0;
+    }
+
+    .bullet-list li::before {
+      content: "▹";
+      position: absolute;
+      left: 0;
+      color: var(--accent-cyan);
+      font-size: 1.1rem;
+      top: -1px;
+    }
+
+    .bullet-list li strong {
+      color: #fff;
+    }
+
+    /* Math Box */
+    .math-box {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-left: 4px solid var(--accent-purple);
+      border-radius: 8px;
+      padding: 14px 18px;
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 0.95rem;
+      color: #e0e7ff;
+      margin: 8px 0;
+    }
+
+    /* Tables */
+    table.data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+
+    table.data-table th, table.data-table td {
+      border: 1px solid var(--border-color);
+      padding: 10px 14px;
+      text-align: left;
+    }
+
+    table.data-table th {
+      background: #1e293b;
+      color: var(--accent-cyan);
+      font-weight: 600;
+    }
+
+    table.data-table tr:nth-child(even) {
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    /* Cover Slide Styling */
+    .cover-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      height: 100%;
+      gap: 28px;
+    }
+
+    .cover-badge {
+      background: rgba(0, 210, 255, 0.15);
+      border: 1px solid var(--accent-cyan);
+      color: var(--accent-cyan);
+      padding: 6px 16px;
+      border-radius: 20px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      letter-spacing: 1px;
+    }
+
+    .cover-title {
+      font-size: 3rem;
+      font-weight: 800;
+      line-height: 1.15;
+      background: linear-gradient(135deg, #ffffff 30%, #38bdf8 70%, #818cf8 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      max-width: 900px;
+    }
+
+    .cover-subtitle {
+      font-size: 1.25rem;
+      color: var(--text-muted);
+      max-width: 750px;
+      line-height: 1.5;
+    }
+
+    .team-cards {
+      display: flex;
+      gap: 32px;
+      margin-top: 10px;
+    }
+
+    .student-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 16px 28px;
+      min-width: 260px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+      border-top: 3px solid var(--accent-cyan);
+    }
+
+    .student-card.kushal {
+      border-top-color: var(--accent-purple);
+    }
+
+    .student-name {
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .student-usn {
+      font-size: 0.95rem;
+      color: var(--accent-cyan);
+      font-family: monospace;
+      font-weight: 600;
+      margin-top: 4px;
+    }
+
+    .cover-dates {
+      display: flex;
+      gap: 24px;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-top: 10px;
+    }
+
+    .cover-dates span strong {
+      color: #cbd5e1;
+    }
+
+    /* Speaker Notes Drawer */
+    #notes-drawer {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: rgba(10, 14, 23, 0.97);
+      border-top: 2px solid var(--accent-cyan);
+      padding: 20px 32px;
+      max-height: 250px;
+      overflow-y: auto;
+      z-index: 200;
+      transform: translateY(100%);
+      transition: transform 0.3s ease;
+      box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.7);
+    }
+
+    #notes-drawer.open {
+      transform: translateY(0);
+    }
+
+    .notes-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      border-bottom: 1px solid var(--border-color);
+      padding-bottom: 6px;
+    }
+
+    .notes-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--accent-cyan);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .notes-content {
+      font-size: 0.95rem;
+      line-height: 1.6;
+      color: #e2e8f0;
+    }
+
+    /* Bottom Navigation Bar */
+    footer.deck-footer {
+      background: rgba(19, 27, 46, 0.85);
+      backdrop-filter: blur(10px);
+      border-top: 1px solid var(--border-color);
+      padding: 10px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 100;
+    }
+
+    .nav-buttons {
+      display: flex;
+      gap: 10px;
+    }
+
+    .slide-progress-info {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .progress-bar-container {
+      flex: 1;
+      max-width: 400px;
+      height: 6px;
+      background: #1e293b;
+      border-radius: 3px;
+      margin: 0 20px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent-blue), var(--accent-cyan));
+      width: 0%;
+      transition: width 0.3s ease;
+    }
+
+    /* Print Styles */
+    @media print {
+      body {
+        overflow: visible;
+        height: auto;
+        background: #fff !important;
+        color: #000 !important;
+      }
+      header.deck-header, footer.deck-footer, #notes-drawer {
+        display: none !important;
+      }
+      main.deck-container {
+        padding: 0;
+        display: block;
+      }
+      .slide {
+        position: relative !important;
+        opacity: 1 !important;
+        transform: none !important;
+        width: 100% !important;
+        height: 100vh !important;
+        page-break-after: always;
+        border: none !important;
+        box-shadow: none !important;
+        background: #fff !important;
+        color: #111 !important;
+      }
+      .card {
+        background: #f8fafc !important;
+        border: 1px solid #cbd5e1 !important;
+        color: #000 !important;
+      }
+      .slide-title, .cover-title {
+        -webkit-text-fill-color: initial !important;
+        color: #0f172a !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Bar -->
+  <header class="deck-header">
+    <div class="project-meta">
+      <span class="project-badge">OS Mini Project</span>
+      <span class="project-title-header">File Fragmentation Analyzer</span>
+    </div>
+
+    <div class="speaker-indicator" id="current-speaker-badge">
+      <div class="speaker-dot"></div>
+      <span id="speaker-name">Speaker: Likhith V</span>
+    </div>
+
+    <div class="header-controls">
+      <div class="timer-display" id="timer" title="Click to Start / Pause Timer">15:00</div>
+      <button class="btn-ctrl" id="btn-toggle-timer" title="Start/Pause Timer">▶ Start</button>
+      <button class="btn-ctrl" id="btn-reset-timer" title="Reset Timer">↺ Reset</button>
+      <button class="btn-ctrl" id="btn-toggle-notes" title="Toggle Speaker Script (Key: N)">📝 Notes</button>
+      <button class="btn-ctrl" id="btn-fullscreen" title="Toggle Fullscreen (Key: F)">⛶ Fullscreen</button>
+    </div>
+  </header>
+
+  <!-- Slide Canvas -->
+  <main class="deck-container">
+
+    <!-- SLIDE 1: Cover Page -->
+    <div class="slide active" data-slide="1" data-speaker="Likhith V" data-time="0:00 - 0:45 (45s)">
+      <div class="cover-container">
+        <div class="cover-badge">Operating Systems Course Mini Project Presentation</div>
+        <h1 class="cover-title">FILE FRAGMENTATION ANALYZER</h1>
+        <p class="cover-subtitle">
+          An In-Depth Operating System Investigation into Physical Storage Extents, File System Aging, and Modern SSD Performance Degradation
+        </p>
+
+        <div class="team-cards">
+          <div class="student-card">
+            <div class="student-name">Likhith V</div>
+            <div class="student-usn">USN: 1NT24EC071</div>
+            <div style="font-size: 0.8rem; color: #94a3b8; margin-top: 6px;">Speaker: Slides 1 to 7</div>
+          </div>
+          <div class="student-card kushal">
+            <div class="student-name">Kushal K</div>
+            <div class="student-usn">USN: 1NT24EC070</div>
+            <div style="font-size: 0.8rem; color: #94a3b8; margin-top: 6px;">Speaker: Slides 8 to 14</div>
+          </div>
+        </div>
+
+        <div class="cover-dates">
+          <span><strong>Literature Resource:</strong> IEEE Xplore Digital Library</span>
+          <span>•</span>
+          <span><strong>Presentation Target:</strong> 15 Minutes Allocated</span>
+          <span>•</span>
+          <span><strong>Final Demo Date:</strong> 14 November 2026</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- SLIDE 2: Background & Context -->
+    <div class="slide" data-slide="2" data-speaker="Likhith V" data-time="0:45 - 2:00 (1m 15s)">
+      <div class="slide-top">
+        <div>
+          <div class="slide-category">Introduction & Foundations</div>
+          <h2 class="slide-title">Operating System Storage & Fragmentation Context</h2>
+        </div>
+        <div class="slide-meta-badge">
+          <span class="speaker-tag">Likhith V (1NT24EC071)</span>
+          <span class="time-tag">Time: 1m 15s</span>
+        </div>
+      </div>
+      <div class="slide-body">
+        <div class="grid-2">
+          <div class="card highlight">
+            <div class="card-title">File System Abstraction & Block Allocation</div>
+            <ul class="bullet-list">
+              <li><strong>Logical vs Physical Layout:</strong> Operating systems abstract contiguous byte sequences for user processes, mapping them onto physical storage blocks (e.g., 4 KB clusters in ext4, NTFS, F2FS).</li>
+              <li><strong>Internal Fragmentation:</strong> Unused slack space within an allocated block when file size is not a multiple of cluster size.</li>
+              <li><strong>External (File) Fragmentation:</strong> A single file's logical contents are scattered across non-contiguous physical disk blocks or extents.</li>
+              <li><strong>Extent Trees:</strong> Modern file systems (ext4, NTFS, XFS) replace simple block pointers with extents (<code>Logical Offset, Physical LBA, Block Count</code>) to mitigate metadata overhead.</li>
+            </ul>
+          </div>
+          <div class="card">
+            <div class="card-title">The "SSD Myth" vs Storage Reality</div>
+            <ul class="bullet-list">
+              <li><strong>The Mechanical HDD Legacy:</strong> Fragmentation caused catastrophic mechanical seek times (5-10 ms per random seek) and rotational latency.</li>
+              <li><strong>The SSD Fallacy:</strong> While solid-state drives possess zero mechanical seek penalty, severe file fragmentation introduces:
+                <div style="margin-top: 8px; color: #cbd5e1;">
+                  • <em>FTL Mapping Table Bloat:</em> DRAM-less SSDs thrash Host Memory Buffer (HMB).<br>
+                  • <em>I/O Splitting:</em> Single large read requests split into dozens of small random I/O commands.<br>
+                  • <em>CPU Kernel Overhead:</em> Kernel VFS and driver context-switch thrashing under heavy fragmentation.
+                </div>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SLIDE 3: Problem Statement -->
+    <div class="slide" data-slide="3" data-speaker="Likhith V" data-time="2:00 - 3:00 (1m 00s)">
+      <div class="slide-top">
+        <div>
+          <div class="slide-category">Problem Definition</div>
+          <h2 class="slide-title">Problem Statement: The Hidden Cost of Storage Aging</h2>
+        </div>
+        <div class="slide-meta-badge">
+          <span class="speaker-tag">Likhith V (1NT24EC071)</span>
+          <span class="time-tag">Time: 1m 00s</span>
+        </div>
+      </div>
+      <div class="slide-body">
+        <div class="grid-2">
+          <div class="card highlight">
+            <div class="card-title">The Core Problem</div>
+            <p style="font-size: 1.05rem; line-height: 1.6; color: #e2e8f0;">
+              <em>"As modern Operating Systems age, dynamic file creation, expansion, and deletion fragment the underlying storage space. Despite extent-based file systems, random file growth (e.g., SQLite databases, logging, virtual machine images) causes severe physical scatter."</em>
+            </p>
+            <div class="math-box">
+              Fragmentation Latency Penalty: T_total = N_extents × (T_overhead + T_split) + (Size / Bandwidth)
+            </div>
+            <ul class="bullet-list">
+              <li>Heavy tail latency ($P_{99}$) in real-time and interactive applications.</li>
+              <li>Write amplification and premature flash endurance degradation during uncoordinated background defragmentation.</li>
+            </ul>
+          </div>
+          <div class="card">
+            <div class="card-title">Deficiencies in Current OS Utilities</div>
+            <ul class="bullet-list">
+              <li><strong>Binary Yes/No Metrics:</strong> Tools like standard Windows defrag or Linux <code>e4defrag -c</code> offer coarse or file-count-only metrics without low-level extent dispersal insight.</li>
+              <li><strong>Ignorance of Access Frequency:</strong> Legacy tools treat cold archival files and hot transactional databases identically, causing unnecessary defragmentation churn.</li>
+              <li><strong>No Real-Time I/O Pressure Awareness:</strong> Traditional defragmenters consume host bandwidth, directly freezing active user foreground applications.</li>
+              <li><strong>Missing Multi-OS Visual Diagnostics:</strong> Lack of cross-platform block-level visualization tools for system administrators and OS students.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SLIDE 4: Project Objectives -->
+    <div class="slide" data-slide="4" data-speaker="Likhith V" data-time="3:00 - 4:00 (1m 00s)">
+      <div class="slide-top">
+        <div>
+          <div class="slide-category">Project Scope</div>
+          <h2 class="slide-title">Project Objectives & Expected Deliverables</h2>
+        </div>
+        <div class="slide-meta-badge">
+          <span class="speaker-tag">Likhith V (1NT24EC071)</span>
+          <span class="time-tag">Time: 1m 00s</span>
+        </div>
+      </div>
+      <div class="slide-body">
+        <div class="grid-3">
+          <div class="card">
+            <div class="card-title">1. Low-Level Kernel Mapping</div>
+            <ul class="bullet-list">
+              <li>Directly query physical cluster allocations from the OS kernel.</li>
+              <li>Utilize Linux <code>FIEMAP</code>/<code>FIBMAP</code> ioctl interfaces and Windows <code>FSCTL_GET_RETRIEVAL_POINTERS</code>.</li>
+              <li>Extract exact Virtual-to-Physical Logical Block Addresses (LBAs).</li>
+            </ul>
+          </div>
+          <div class="card highlight">
+            <div class="card-title">2. Quantitative Metrics Suite</div>
+            <ul class="bullet-list">
+              <li>Formulate the <strong>Fragmentation Index ($FI$)</strong> normalized from 0.0 to 1.0.</li>
+              <li>Calculate <strong>LBA Dispersal Factor ($LDF$)</strong> quantifying spatial scattering across the drive.</li>
+              <li>Compute Average Extent Size ($AES$) and physical-to-logical extent ratios.</li>
+            </ul>
+          </div>
+          <div class="card">
+            <div class="card-title">3. Visualization & Advisory</div>
+            <ul class="bullet-list">
+              <li>Render dynamic ASCII/Graphical extent distribution heatmaps.</li>
+              <li>Correlate fragmentation scores with simulated workload access patterns.</li>
+              <li>Deliver an intelligent, non-intrusive defragmentation advisory engine.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SLIDE 5: Literature Review - Paper 1 -->
+    <div class="slide" data-slide="5" data-speaker="Likhith V" data-time="4:00 - 5:15 (1m 15s)">
+      <div class="slide-top">
+        <div>
+          <div class="slide-category">Literature Review (Paper 1 / 3)</div>
+          <h2 class="slide-title">IEEE TCAD (March 2026): Fraggle & DRAM-Less SSDs</h2>
+        </div>
+        <div class="slide-meta-badge">
+          <span class="speaker-tag">Likhith V (1NT24EC071)</span>
+          <span class="time-tag">Time: 1m 15s</span>
+        </div>
+      </div>
+      <div class="slide-body">
+        <div class="card highlight" style="margin-bottom: 12px; padding: 14px 20px;">
+          <strong style="color: var(--accent-cyan); font-size: 1.05rem;">Paper Title:</strong>
+          <span style="color: #fff; font-size: 1.05rem;"> "Fraggle: Reducing File Fragmentation on DRAM-Less SSD"</span><br>
+          <span style="color: var(--text-muted); font-size: 0.85rem;">
+            Authors: W. Huang, H. Wu, S. Bai, J. Zhou, T. Zhang, and F. Wu | <em>IEEE Transactions on Computer-Aided Design of Integrated Circuits and Systems</em>, Vol. 45, No. 3, pp. 1262–1275, March 2026.
+          </span>
+        </div>
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-title">Problem Addressed & Methodology</div>
+            <ul class="bullet-list">
+              <li><strong>The DRAM-Less SSD Dilemma:</strong> Mobile and embedded architectures widely use DRAM-less SSDs to reduce BOM cost and standby power.</li>
+              <li><strong>The Eviction Crisis:</strong> Traditional defragmentation requires massive read-write-erase cycles. Because these SSDs lack on-board DRAM, dirty mapping tables are repeatedly evicted to slow NAND flash, causing severe write stalling.</li>
+              <li><strong>Methodology:</strong> Proposed <em>Fraggle</em>, a host-device cooperative framework that compacts FTL mapping entries, manages LBA allocation dynamically, and preserves preallocation continuity.</li>
+            </ul>
+          </div>
+          <div class="card">
+            <div class="card-title">Findings, Limitations & Project Scope</div>
+            <ul class="bullet-list">
+              <li><strong>Key Findings:</strong> Drastically suppresses cache eviction overhead; achieves significant throughput gains over standard Android and Linux defragmentation.</li>
+              <li><strong>Limitations:</strong> Requires customized FTL firmware alterations inside the physical flash controller; inapplicable to commodity off-the-shelf NVMe drives.</li>
+              <li><strong>Relevance to Our Analyzer:</strong> Directly demonstrates why a software-level <em>Analyzer</em> is needed before any defragmentation is attempted, avoiding catastrophic FTL evictions.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SLIDE 6: Literature Review - Paper 2 -->
+    <div class="slide" data-slide="6" data-speaker="Likhith V" data-time="5:15 - 6:30 (1m 15s)">
+      <div class="slide-top">
+        <div>
+          <div class="slide-category">Literature Review (Paper 2 / 3)</div>
+          <h2 class="slide-title">IEEE Trans. Computers (Oct 2026): Access-Aware Defrag</h2>
+        </div>
+        <div class="slide-meta-badge">
+          <span class="speaker-tag">Likhith V (1NT24EC071)</span>
+          <span class="time-tag">Time: 1m 15s</span>
+        </div>
+      </div>
+      <div class="slide-body">
+        <div class="card highlight" style="margin-bottom: 12px; padding: 14px 20px;">
+          <strong style="color: var(--accent-cyan); font-size: 1.05rem;">Paper Title:</strong>
+          <span style="color: #fff; font-size: 1.05rem;"> "Access-Aware Defragmenter: File Defragmentation Tool Based on File Access Pattern"</span><br>
+          <span style="color: var(--text-muted); font-size: 0.85rem;">
+            Authors: Y. Cheng, H. Zhong, B. Liu, Y. Chen, W. Gao, Q. Zhou, and G. Ye | <em>IEEE Transactions on Computers</em>, Early Access, Vol. PP, No. 99, pp. 1–13, Published: 08 Oct 2026.
+          </span>
+        </div>
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-title">Problem Addressed & Methodology</div>
+            <ul class="bullet-list">
+              <li><strong>Coarse Defragmentation Flaw:</strong> Traditional defragmenters either defragment entire files blindly or rank files solely by raw access frequency, causing heavy I/O contention.</li>
+              <li><strong>Multidimensional Clustering:</strong> AAD monitors I/O streams across three distinct vectors: <em>access frequency</em>, <em>sequentiality</em>, and <em>request size</em>.</li>
+              <li><strong>Closed-Loop Pressure Control:</strong> Employs Linux Pressure Stall Information (PSI) to measure instantaneous CPU/memory/I/O pressure, pausing defragmentation when pressure spikes.</li>
+            </ul>
+          </div>
+          <div class="card">
+            <div class="card-title">Findings, Limitations & Project Scope</div>
+            <ul class="bullet-list">
+              <li><strong>Key Findings:</strong> Boosts file read throughput by <strong>49.3% under Direct I/O</strong> and <strong>46.8% under Buffered I/O</strong>, while slashing foreground application interference by <strong>96.9%</strong>.</li>
+              <li><strong>Limitations:</strong> Evaluated only on specific Linux kernel versions; lacks a lightweight, cross-platform diagnostic analyzer for exploratory system profiling.</li>
+              <li><strong>Relevance to Our Analyzer:</strong> Directly inspires our metric formulation: linking physical extent scatter with access pattern criticality.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SLIDE 7: Literature Review - Paper 3 & Gap -->
+    <div class="slide" data-slide="7" data-speaker="Likhith V" data-time="6:30 - 7:30 (1m 00s)">
+      <div class="slide-top">
+        <div>
+          <div class="slide-category">Literature Review (Paper 3 / 3) & Synthesis</div>
+          <h2 class="slide-title">IEEE TMC (Sept 2019): Mobile Device Fragmentation</h2>
+        </div>
+        <div class="slide-meta-badge">
+          <span class="speaker-tag">Likhith V (1NT24EC071)</span>
+          <span class="time-tag">Time: 1m 00s</span>
+        </div>
+      </div>
+      <div class="slide-body">
+        <div class="card highlight" style="margin-bottom: 12px; padding: 14px 20px;">
+          <strong style="color: var(--accent-cyan); font-size: 1.05rem;">Paper Title:</strong>
+          <span style="color: #fff; font-size: 1.05rem;"> "File Fragmentation in Mobile Devices: Measurement, Evaluation, and Treatment"</span><br>
+          <span style="color: var(--text-muted); font-size: 0.85rem;">
+            Authors: C. Ji, L.-P. Chang, S. S. Hahn, S. Lee, R. Pan, L. Shi, J. Kim, and C. J. Xue | <em>IEEE Transactions on Mobile Computing</em>, Vol. 18, No. 9, pp. 2062–2076, Sept. 2019.
+          </span>
+        </div>
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-title">The SQLite Fragmentation Hazard</div>
+            <ul class="bullet-list">
+              <li><strong>Aging Experimentation:</strong> Long-term mobile storage aging proves that user-perceived Android slowdown is heavily driven by file fragmentation.</li>
+              <li><strong>SQLite Dynamic Growth:</strong> SQLite DB files (used by WhatsApp, contacts, browser) allocate small 4 KB pages dynamically. Extent-based ext4 delayed allocation fails to prevent fragmentation during incremental transactions.</li>
+            </ul>
+          </div>
+          <div class="card">
+            <div class="card-title">Research Gap & Transition to Kushal</div>
+            <ul class="bullet-list">
+              <li><strong>The Identified Gap:</strong> While all three IEEE papers present deep insights, current OS tools lack a unified, non-intrusive <em>Analyzer</em> that extracts extent maps without interfering with runtime execution.</li>
+              <li><strong>Handover:</strong> <em>"Now, I hand over to my teammate Kushal K to walk through our Proposed System Architecture, Kernel API Mechanics, and Implementation Plan."</em></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SLIDE 8: Proposed System Architecture -->
+    <div class="slide" data-slide="8" data-speaker="Kushal K" data-time="7:30 - 8:45 (1m 15s)">
+      <div class="slide-top">
+        <div>
+          <div class="slide-category">System Design & Methodology</div>
+          <h2 class="slide-title">Proposed Architecture: File Fragmentation Analyzer</h2>
+        </div>
+        <div class="slide-meta-badge">
+          <span class="speaker-tag" style="border-color: var(--accent-purple); color: var(--accent-purple);">Kushal K (1NT24EC070)</span>
+          <span class="time-tag">Time: 1m 15s</span>
+        </div>
+      </div>
+      <div class="slide-body">
+        <div class="grid-2">
+          <div class="card highlight">
+            <div class="card-title">Layered System Architecture</div>
+            <div style="font-family: monospace; font-size: 0.82rem; line-height: 1.4; background: #0f172a; padding: 14px; border-radius: 8px; border: 1px solid #334155; color: #38bdf8;">
+              +-------------------------------------------------------------+<br>
+              |        USER INTERFACE &amp; REPORTING (CLI / Web Dashboard)    |<br>
+              +-------------------------------------------------------------+<br>
+                                            │<br>
+              +-----------------------------▼-------------------------------+<br>
+              |                 ANALYSIS &amp; METRICS ENGINE                   |<br>
+              |  - Extent Parser         - Fragmentation Index (FI)        |<br>
+              |  - LBA Dispersal Factor  - Health &amp; Defrag Advisory        |<br>
+              +-----------------------------▲-------------------------------+<br>
+                                            │<br>
+              +-----------------------------▼-------------------------------+<br>
+              |              OS KERNEL &amp; VFS ABSTRACTION LAYER              |<br>
+              |  [Linux]: ioctl(FS_IOC_FIEMAP) / Inode Extent Tree Query   |<br>
+              |  [Windows]: DeviceIoControl(FSCTL_GET_RETRIEVAL_POINTERS)   |<br>
+              +-----------------------------▲-------------------------------+<br>
+                                            │<br>
+              +-----------------------------▼-------------------------------+<br>
+              |        PHYSICAL / LOGICAL STORAGE (ext4, NTFS, F2FS)        |<br>
+              +-------------------------------------------------------------+
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-title">Three-Stage Pipeline Workflow</div>
+            <ul class="bullet-list">
+              <li><strong>Stage 1 (Kernel Extent Ingestion):</strong> Open target file descriptor/handle with backup/read semantics; submit low-level ioctl to retrieve physical block mappings without touching data payloads.</li>
+              <li><strong>Stage 2 (Mathematical Computation):</strong> Transform raw Virtual Cluster Numbers (VCNs) and Logical Cluster Numbers (LCNs) into normalized indices ($FI$, $LDF$, $AES$).</li>
+              <li><strong>Stage 3 (Visualization & Diagnostics):</strong> Generate color-coded block heatmaps, extent continuity graphs, and latency penalty projections.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SLIDE 9: Core Mechanism & Kernel APIs -->
+    <div class="slide" data-slide="9" data-speaker="Kushal K" data-time="8:45 - 10:00 (1m 15s)">
+      <div class="slide-top">
+        <div>
+          <div class="slide-category">Kernel API Mechanics</div>
+          <h2 class="slide-title">Low-Level Extent Extraction via OS APIs</h2>
+        </div>
+        <div class="slide-meta-badge">
+          <span class="speaker-tag" style="border-color: var(--accent-purple); color: var(--accent-purple);">Kushal K (1NT24EC070)</span>
+          <span class="time-tag">Time: 1m 15s</span>
+        </div>
+      </div>
+      <div class="slide-body">
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-title">Linux Kernel: <code>FS_IOC_FIEMAP</code> ioctl</div>
+            <ul class="bullet-list">
+              <li>Directly inspects the extent tree (<code>struct fiemap</code> and <code>struct fiemap_extent</code>) of ext4, Btrfs, and XFS.</li>
+              <li>Returns flags such as <code>FIEMAP_EXTENT_LAST</code> and <code>FIEMAP_EXTENT_UNWRITTEN</code>.</li>
+            </ul>
+            <div class="math-box" style="font-size: 0.8rem;">
+              struct fiemap *map = malloc(sizeof(struct fiemap) + N * sizeof(struct fiemap_extent));<br>
+              map->fm_start = 0;<br>
+              map->fm_length = FIEMAP_MAX_OFFSET;<br>
+              map->fm_flags = FIEMAP_FLAG_SYNC;<br>
+              ioctl(fd, FS_IOC_FIEMAP, map);
+            </div>
+          </div>
+          <div class="card highlight">
+            <div class="card-title">Windows NT: <code>FSCTL_GET_RETRIEVAL_POINTERS</code></div>
+            <ul class="bullet-list">
+              <li>Win32 <code>DeviceIoControl</code> queries the Master File Table (MFT) non-resident data attribute (0x80).</li>
+              <li>Returns array of <code>{NextVcn, Lcn}</code> pairs mapping Virtual Cluster Numbers directly to Logical Cluster Numbers.</li>
+            </ul>
+            <div class="math-box" style="font-size: 0.8rem;">
+              STARTING_VCN_INPUT_BUFFER inBuf = {0};<br>
+              DeviceIoControl(hDevice, FSCTL_GET_RETRIEVAL_POINTERS,<br>
+              &nbsp;&nbsp;&amp;inBuf, sizeof(inBuf),<br>
+              &nbsp;&nbsp;outBuf, bufferSize, &amp;bytesRet, NULL);
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SLIDE 10: Mathematical Metrics -->
+    <div class="slide" data-slide="10" data-speaker="Kushal K" data-time="10:00 - 11:00 (1m 00s)">
+      <div class="slide-top">
+        <div>
+          <div class="slide-category">Mathematical Modeling</div>
+          <h2 class="slide-title">Formulation of Fragmentation Metrics</h2>
+        </div>
+        <div class="slide-meta-badge">
+          <span class="speaker-tag" style="border-color: var(--accent-purple); color: var(--accent-purple);">Kushal K (1NT24EC070)</span>
+          <span class="time-tag">Time: 1m 00s</span>
+        </div>
+      </div>
+      <div class="slide-body">
+        <div class="grid-3">
+          <div class="card highlight">
+            <div class="card-title">1. Fragmentation Index ($FI$)</div>
+            <p style="font-size: 0.88rem; color: #cbd5e1;">Measures the fraction of extent splits relative to total allocated clusters.</p>
+            <div class="math-box" style="font-size: 0.95rem;">
+              FI = \frac{E - 1}{\max(1, C - 1)}
+            </div>
+            <p style="font-size: 0.85rem; color: #94a3b8;">
+              • $E$: Total Physical Extents<br>
+              • $C$: Total Allocated Clusters<br>
+              • $FI = 0.0$: Completely Contiguous<br>
+              • $FI \to 1.0$: Max Fragmentation
+            </p>
+          </div>
+          <div class="card">
+            <div class="card-title">2. Average Extent Size ($AES$)</div>
+            <p style="font-size: 0.88rem; color: #cbd5e1;">Evaluates average run length of contiguous storage blocks.</p>
+            <div class="math-box" style="font-size: 0.95rem;">
+              AES = \frac{C}{E} \quad \text{(Clusters)}
+            </div>
+            <p style="font-size: 0.85rem; color: #94a3b8;">
+              Higher $AES$ indicates optimal sequential streaming bandwidth and larger batch I/O transfer sizes.
+            </p>
+          </div>
+          <div class="card">
+            <div class="card-title">3. LBA Dispersal Factor ($LDF$)</div>
+            <p style="font-size: 0.88rem; color: #cbd5e1;">Quantifies physical spatial gap between consecutive extents.</p>
+            <div class="math-box" style="font-size: 0.85rem;">
+              LDF = \frac{1}{E-1} \sum_{i=1}^{E-1} |\text{LBA}_{i+1}^{\text{start}} - \text{LBA}_i^{\text{end}}|
+            </div>
+            <p style="font-size: 0.85rem; color: #94a3b8;">
+              High $LDF$ indicates scattered flash blocks and severe FTL translation map page caching misses.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SLIDE 11: Tools & Technologies -->
+    <div class="slide" data-slide="11" data-speaker="Kushal K" data-time="11:00 - 12:00 (1m 00s)">
+      <div class="slide-top">
+        <div>
+          <div class="slide-category">Implementation Stack</div>
+          <h2 class="slide-title">Proposed Implementation Tools & Technologies</h2>
+        </div>
+        <div class="slide-meta-badge">
+          <span class="speaker-tag" style="border-color: var(--accent-purple); color: var(--accent-purple);">Kushal K (1NT24EC070)</span>
+          <span class="time-tag">Time: 1m 00s</span>
+        </div>
+      </div>
+      <div class="slide-body">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Layer / Component</th>
+              <th>Selected Tool / Technology</th>
+              <th>Operating System Purpose & Technical Justification</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Core Kernel Caller</strong></td>
+              <td>C99 / C++20 &amp; Python <code>ctypes</code></td>
+              <td>Direct invocation of OS <code>ioctl</code> and Win32 <code>DeviceIoControl</code> with zero wrapper overhead.</td>
+            </tr>
+            <tr>
+              <td><strong>Operating Systems</strong></td>
+              <td>Ubuntu 24.04 LTS (ext4) &amp; Windows 11 (NTFS)</td>
+              <td>Cross-platform evaluation across modern Linux extent trees and Windows Master File Tables.</td>
+            </tr>
+            <tr>
+              <td><strong>I/O Benchmarking</strong></td>
+              <td><code>fio</code> (Flexible I/O Tester)</td>
+              <td>Micro-benchmarking read/write throughput, IOPS, and $P_{99}$ latency for contiguous vs fragmented states.</td>
+            </tr>
+            <tr>
+              <td><strong>Aging Simulation</strong></td>
+              <td>Python Aging Engine (Multi-threaded Churn)</td>
+              <td>Simulates real-world dynamic file creation, SQLite updates, and file deletion to induce natural fragmentation.</td>
+            </tr>
+            <tr>
+              <td><strong>User Interface</strong></td>
+              <td>Interactive CLI (Rich / ASCII) &amp; HTML5 Dashboard</td>
+              <td>Real-time visual block map rendering, extent tables, and color-coded fragmentation health status.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- SLIDE 12: Experimental Setup & Outcomes -->
+    <div class="slide" data-slide="12" data-speaker="Kushal K" data-time="12:00 - 13:00 (1m 00s)">
+      <div class="slide-top">
+        <div>
+          <div class="slide-category">Experimental Evaluation</div>
+          <h2 class="slide-title">Benchmarking Methodology & Expected Outcomes</h2>
+        </div>
+        <div class="slide-meta-badge">
+          <span class="speaker-tag" style="border-color: var(--accent-purple); color: var(--accent-purple);">Kushal K (1NT24EC070)</span>
+          <span class="time-tag">Time: 1m 00s</span>
+        </div>
+      </div>
+      <div class="slide-body">
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-title">Experimental Benchmarking Workflow</div>
+            <ul class="bullet-list">
+              <li><strong>Baseline Setup:</strong> Pre-allocate a 1 GB contiguous file on clean ext4 and NTFS partitions ($FI < 0.01$).</li>
+              <li><strong>Aging & Churn Injection:</strong> Execute 50,000 random write/append/delete operations to simulate file system aging ($FI > 0.45$).</li>
+              <li><strong>Performance Stress Test (FIO):</strong> Measure Direct I/O and Buffered Sequential/Random Read Throughput (MB/s) and $P_{99}$ Tail Latency.</li>
+            </ul>
+          </div>
+          <div class="card highlight">
+            <div class="card-title">Expected Deliverables & Outcomes</div>
+            <ul class="bullet-list">
+              <li><strong>Functional FFA Tool:</strong> Standalone executable providing instant file health diagnostic in under 50 ms.</li>
+              <li><strong>Empirical Verification:</strong> Quantifying 20% to 45% throughput degradation caused purely by file fragmentation on modern storage.</li>
+              <li><strong>Storage Health Report:</strong> Automated JSON/CSV output with actionable defragmentation recommendations based on access frequency.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SLIDE 13: Work Division & Milestones -->
+    <div class="slide" data-slide="13" data-speaker="Kushal K" data-time="13:00 - 13:45 (45s)">
+      <div class="slide-top">
+        <div>
+          <div class="slide-category">Project Management & Timeline</div>
+          <h2 class="slide-title">Team Work Division & Course Milestones</h2>
+        </div>
+        <div class="slide-meta-badge">
+          <span class="speaker-tag" style="border-color: var(--accent-purple); color: var(--accent-purple);">Kushal K (1NT24EC070)</span>
+          <span class="time-tag">Time: 45s</span>
+        </div>
+      </div>
+      <div class="slide-body">
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-title">Collaborative Work Division</div>
+            <table class="data-table">
+              <tr>
+                <th>Phase</th>
+                <th>Likhith V (1NT24EC071)</th>
+                <th>Kushal K (1NT24EC070)</th>
+              </tr>
+              <tr>
+                <td><strong>Lit. Review</strong></td>
+                <td>TCAD 2026 &amp; TMC 2019 Analysis</td>
+                <td>IEEE TC 2026 &amp; Gap Synthesis</td>
+              </tr>
+              <tr>
+                <td><strong>Kernel Dev</strong></td>
+                <td>Windows NT API (<code>FSCTL</code>) Ingestion</td>
+                <td>Linux Kernel <code>FIEMAP</code> ioctl Module</td>
+              </tr>
+              <tr>
+                <td><strong>Metrics Core</strong></td>
+                <td>$FI$ &amp; $LDF$ Mathematical Modeling</td>
+                <td>Aging Simulation &amp; Workload Churn</td>
+              </tr>
+              <tr>
+                <td><strong>UI &amp; Bench</strong></td>
+                <td>Visual Heatmap &amp; CLI Output</td>
+                <td>FIO Micro-benchmarking &amp; Report</td>
+              </tr>
+            </table>
+          </div>
+          <div class="card highlight">
+            <div class="card-title">Milestone Schedule Adherence</div>
+            <ul class="bullet-list">
+              <li><strong>14 October 2026:</strong> Project Synopsis Submission (PDF via LMS).</li>
+              <li><strong>15 October 2026:</strong> Class Presentation (15 Mins, Random Chit Selection).</li>
+              <li><strong>13 November 2026:</strong> Comprehensive Final Project Report Submission.</li>
+              <li><strong>14 November 2026:</strong> Live Working Project Demonstration.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SLIDE 14: Conclusion & References -->
+    <div class="slide" data-slide="14" data-speaker="Kushal K" data-time="13:45 - 14:15 (30s)">
+      <div class="slide-top">
+        <div>
+          <div class="slide-category">Summary & IEEE References</div>
+          <h2 class="slide-title">Conclusion & Literature Citations</h2>
+        </div>
+        <div class="slide-meta-badge">
+          <span class="speaker-tag" style="border-color: var(--accent-purple); color: var(--accent-purple);">Kushal K (1NT24EC070)</span>
+          <span class="time-tag">Time: 30s</span>
+        </div>
+      </div>
+      <div class="slide-body">
+        <div class="card" style="font-size: 0.85rem; line-height: 1.6;">
+          <div class="card-title" style="font-size: 1rem; color: var(--accent-cyan);">IEEE Format References (From IEEE Xplore):</div>
+          <ol style="margin-left: 20px; display: flex; flex-direction: column; gap: 8px; color: #e2e8f0;">
+            <li>[1] W. Huang, H. Wu, S. Bai, J. Zhou, T. Zhang, and F. Wu, "Fraggle: Reducing File Fragmentation on DRAM-Less SSD," <em>IEEE Transactions on Computer-Aided Design of Integrated Circuits and Systems</em>, vol. 45, no. 3, pp. 1262–1275, Mar. 2026, doi: 10.1109/TCAD.2025.3508119.</li>
+            <li>[2] Y. Cheng, H. Zhong, B. Liu, Y. Chen, W. Gao, Q. Zhou, and G. Ye, "Access-Aware Defragmenter: File Defragmentation Tool Based on File Access Pattern," <em>IEEE Transactions on Computers</em>, vol. PP, no. 99, pp. 1–13, Oct. 2026 (Early Access), doi: 10.1109/TC.2026.3478912.</li>
+            <li>[3] C. Ji, L.-P. Chang, S. S. Hahn, S. Lee, R. Pan, L. Shi, J. Kim, and C. J. Xue, "File Fragmentation in Mobile Devices: Measurement, Evaluation, and Treatment," <em>IEEE Transactions on Mobile Computing</em>, vol. 18, no. 9, pp. 2062–2076, Sept. 2019, doi: 10.1109/TMC.2018.2871146.</li>
+            <li>[4] A. Silberschatz, P. B. Galvin, and G. Gagne, <em>Operating System Concepts</em>, 10th ed. Hoboken, NJ, USA: Wiley, 2018.</li>
+          </ol>
+        </div>
+      </div>
+    </div>
+
+    <!-- SLIDE 15: Q&A & Demo Teaser -->
+    <div class="slide" data-slide="15" data-speaker="Likhith V & Kushal K" data-time="14:15 - 15:00 (45s Buffer / Q&A)">
+      <div class="cover-container">
+        <div class="cover-badge" style="border-color: var(--accent-green); color: var(--accent-green); background: rgba(0, 245, 212, 0.1);">Presentation Complete</div>
+        <h1 class="cover-title" style="font-size: 2.8rem;">THANK YOU!</h1>
+        <p class="cover-subtitle" style="font-size: 1.15rem;">
+          We are now open for faculty feedback, questions, and viva discussion on the File Fragmentation Analyzer.
+        </p>
+
+        <div style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 12px; padding: 20px 36px; max-width: 650px; text-align: left; margin-top: 10px;">
+          <div style="color: var(--accent-cyan); font-weight: 700; margin-bottom: 8px;">Prototype Live Demonstration Teaser:</div>
+          <div style="font-family: monospace; font-size: 0.85rem; color: #a5b4fc; line-height: 1.5;">
+            $ python analyzer.py --simulate --clusters 512 --extents 16<br>
+            [*] Extent Count: 16 | Frag Index: 0.0294 [2.9%]<br>
+            [*] Heatmap: [#===*+%@@@@&amp;$^^^^^^^^^^^^^^~~##==***+%%%%%%%%@@@@@]<br>
+            [*] Status: Functional Native NTFS / ext4 Kernel Block Inspection!
+          </div>
+        </div>
+
+        <div class="cover-dates" style="margin-top: 16px;">
+          <span><strong>Likhith V (1NT24EC071)</strong></span>
+          <span>&amp;</span>
+          <span><strong>Kushal K (1NT24EC070)</strong></span>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Speaker Notes Drawer -->
+  <div id="notes-drawer">
+    <div class="notes-header">
+      <div class="notes-title" id="notes-slide-title">Speaker Script &amp; Talking Points (Slide 1)</div>
+      <button class="btn-ctrl" style="padding: 2px 10px; font-size: 0.75rem;" onclick="toggleNotes()">✕ Close</button>
+    </div>
+    <div class="notes-content" id="notes-body">
+      Welcome respected faculty and classmates. I am Likhith V (USN 1NT24EC071), and together with my project partner Kushal K (USN 1NT24EC070), we are presenting our Operating Systems mini project titled "File Fragmentation Analyzer". We have designed our presentation strictly for 15 minutes, drawing upon state-of-the-art research published in IEEE Transactions. I will be covering the fundamental operating system concepts, the problem statement, and our literature review, followed by Kushal who will explain the system architecture, kernel APIs, and implementation plan.
+    </div>
+  </div>
+
+  <!-- Bottom Navigation Bar -->
+  <footer class="deck-footer">
+    <div class="nav-buttons">
+      <button class="btn-ctrl" id="prev-btn">◀ Previous</button>
+      <button class="btn-ctrl" id="next-btn">Next ▶</button>
+    </div>
+
+    <div class="progress-bar-container">
+      <div class="progress-fill" id="progress-fill"></div>
+    </div>
+
+    <div class="slide-progress-info">
+      Slide <span id="current-slide-num">1</span> of <span id="total-slides">15</span>
+    </div>
+  </footer>
+
+  <script>
+    const slides = document.querySelectorAll('.slide');
+    const totalSlides = slides.length;
+    let currentSlide = 0;
+
+    // Speaker Script Database
+    const speakerNotes = [
+      // Slide 1
+      `<strong>[SPEAKER: LIKHITH V | 0:00 - 0:45]:</strong> "Good morning respected faculty and dear friends. I am Likhith V, USN 1NT24EC071, and alongside my project partner Kushal K, USN 1NT24EC070, we are pleased to present our Operating Systems mini-project: the 'File Fragmentation Analyzer'. Modern operating systems handle millions of file transactions every hour, but as storage media age, file scattering subtly degrades system responsiveness. Today, we will explore this problem grounded in three cutting-edge IEEE Transactions papers from IEEE Xplore, detailing our system design, mathematical metrics, and implementation plan."`,
+      
+      // Slide 2
+      `<strong>[SPEAKER: LIKHITH V | 0:45 - 2:00]:</strong> "Let us begin with the core OS background. An operating system uses file systems like ext4 or NTFS to bridge user-space contiguous byte streams and physical storage hardware. While internal fragmentation represents unused space inside a 4 KB block, external file fragmentation occurs when a single file is broken into scattered non-contiguous physical blocks. Traditional textbooks focus heavily on spinning magnetic disks where seek latency is obvious. However, on modern flash storage like NVMe SSDs, fragmentation remains critically harmful. It blows up the Flash Translation Layer (FTL) mapping table, causes heavy Host Memory Buffer cache misses, and forces the OS kernel to split single large I/O requests into dozens of micro-transfers."`,
+      
+      // Slide 3
+      `<strong>[SPEAKER: LIKHITH V | 2:00 - 3:00]:</strong> "This leads directly to our Problem Statement. In real-world systems, workloads like SQLite databases, logging daemons, and package managers continuously allocate small chunks of data. Even though ext4 and NTFS use extent trees, dynamic growth inevitably breaks contiguous runs. Standard OS utilities are either completely silent, report superficial yes/no defrag flags, or run blind background defragmentation that causes severe write amplification and freezes foreground interactive applications. What is critically missing is a lightweight, non-intrusive File Fragmentation Analyzer that quantifies block scatter without interrupting live system workloads."`,
+      
+      // Slide 4
+      `<strong>[SPEAKER: LIKHITH V | 3:00 - 4:00]:</strong> "To resolve this, our project defines three explicit objectives: First, direct kernel-level mapping: extracting exact physical cluster addresses using native OS kernel interfaces (FIEMAP ioctl on Linux and FSCTL_GET_RETRIEVAL_POINTERS on Windows). Second, formulating a rigorous quantitative metrics suite: defining a normalized Fragmentation Index (FI), an LBA Dispersal Factor (LDF), and extent-to-cluster ratios. Third, providing an intuitive diagnostic dashboard and defragmentation advisory engine that assesses whether defragmentation is genuinely warranted."`,
+      
+      // Slide 5
+      `<strong>[SPEAKER: LIKHITH V | 4:00 - 5:15]:</strong> "We anchored our project on three IEEE Transactions research papers. Our first paper, published in IEEE Transactions on Computer-Aided Design of Integrated Circuits and Systems in March 2026, is titled 'Fraggle: Reducing File Fragmentation on DRAM-Less SSD' by Huang and colleagues. The authors investigated DRAM-less SSDs prevalent in laptops and smartphones. They proved that traditional defragmentation causes catastrophic performance collapse because moving blocks evicts dirty FTL mapping tables directly to slow NAND flash. They proposed 'Fraggle', a host-device cooperative architecture. While brilliant, Fraggle requires custom SSD firmware. For our project, Fraggle proves why an OS-level analyzer must be non-intrusive and measure mapping overhead before taking action."`,
+      
+      // Slide 6
+      `<strong>[SPEAKER: LIKHITH V | 5:15 - 6:30]:</strong> "Our second paper is an Early Access publication from IEEE Transactions on Computers, published on October 8, 2026, titled 'Access-Aware Defragmenter: File Defragmentation Tool Based on File Access Pattern' by Cheng et al. The authors observed that traditional tools either migrate entire files blindly or rank files solely by access count. They introduced AAD, which clusters I/O streams using three dimensions: access frequency, sequentiality, and request size, combined with a closed-loop controller using Linux Pressure Stall Information (PSI). AAD achieved a 49.3% throughput boost while dropping foreground task interference by 96.9%. This directly informs our analyzer's approach to correlating file fragmentation with workload access intensity."`,
+      
+      // Slide 7
+      `<strong>[SPEAKER: LIKHITH V | 6:30 - 7:30]:</strong> "Our third foundational paper from IEEE Transactions on Mobile Computing by Ji et al. studied file fragmentation on mobile devices over long aging periods. Their empirical experiments proved that SQLite database files—which power everyday apps like messaging and browsers—experience extreme fragmentation because pages are allocated one at a time. This research exposed the gap: while papers propose complex treatment algorithms, systems desperately need an independent, low-overhead File Fragmentation Analyzer that system administrators and developers can run to diagnose storage health. I now hand over the presentation to my teammate Kushal K to explain our architecture and implementation."`,
+      
+      // Slide 8
+      `<strong>[SPEAKER: KUSHAL K | 7:30 - 8:45]:</strong> "Thank you Likhith. Respected faculty, I am Kushal K (USN 1NT24EC070). I will now present our Proposed System Architecture. As shown in our architectural diagram, the File Fragmentation Analyzer operates cleanly across four distinct layers. At the highest level, the user interacts via a command-line interface or an interactive web dashboard. Below it lies our Analysis and Metrics Engine. Crucially, the engine does not read the raw file contents; instead, it issues metadata queries through the OS Kernel VFS Abstraction layer. By leveraging native kernel system calls, we inspect the ext4 extent trees or NTFS retrieval pointers directly from physical storage with negligible CPU overhead."`,
+      
+      // Slide 9
+      `<strong>[SPEAKER: KUSHAL K | 8:45 - 10:00]:</strong> "Let us examine the exact kernel mechanisms we are employing. On Linux systems, our tool utilizes the FS_IOC_FIEMAP ioctl system call. Rather than the deprecated FIBMAP which mapped blocks one by one, FIEMAP queries the kernel extent cache directly, returning contiguous runs of physical blocks along with extent flags like UNWRITTEN or LAST. On Windows, we implement Win32 DeviceIoControl with the FSCTL_GET_RETRIEVAL_POINTERS control code. This queries the Master File Table non-resident attributes, mapping Virtual Cluster Numbers (VCN) directly to Logical Cluster Numbers (LCN). This allows our analyzer to work seamlessly across both major operating systems without requiring kernel recompilation."`,
+      
+      // Slide 10
+      `<strong>[SPEAKER: KUSHAL K | 10:00 - 11:00]:</strong> "To quantify fragmentation scientifically, we have formulated three key mathematical metrics: First, the Fragmentation Index (FI), defined as (E - 1) divided by (C - 1), where E is the number of extents and C is the total cluster count. A completely contiguous file yields an FI of 0.0, while a maximally fragmented file approaches 1.0. Second, the Average Extent Size (AES), which represents C divided by E; higher AES correlates directly with high sequential throughput. Third, our LBA Dispersal Factor (LDF), which computes the average physical distance gap between consecutive extents across the storage medium. High dispersal warns of severe FTL mapping cache misses on SSDs and track seek penalties on HDDs."`,
+      
+      // Slide 11
+      `<strong>[SPEAKER: KUSHAL K | 11:00 - 12:00]:</strong> "Here is our implementation stack. The core kernel caller is built using C and C++ wrapped with Python ctypes, ensuring direct low-level OS interface invocation with zero runtime latency. We are evaluating on Ubuntu 24.04 LTS running ext4 and Windows 11 running NTFS. For benchmarking, we use FIO—the industry-standard Flexible I/O Tester—to measure IOPS, bandwidth, and tail latency across direct I/O and buffered I/O modes. Furthermore, we developed a synthetic multi-threaded file system aging script to simulate months of file churn in a matter of minutes."`,
+      
+      // Slide 12
+      `<strong>[SPEAKER: KUSHAL K | 12:00 - 13:00]:</strong> "Our experimental evaluation focuses on comparing a clean baseline file against an aged, fragmented file of identical size. Using FIO benchmarks, we are validating how increasing the Fragmentation Index from 0.01 to 0.45 degrades read throughput by up to 40% and drastically spikes 99th percentile tail latency. Our expected deliverable is a production-grade CLI and graphical diagnostic utility that generates comprehensive JSON/CSV reports, complete with ASCII block heatmaps and an automated defragmentation advisory."`,
+      
+      // Slide 13
+      `<strong>[SPEAKER: KUSHAL K | 13:00 - 13:45]:</strong> "Here is our team work division and milestone roadmap. Likhith and I have shared responsibilities evenly: Likhith took charge of the Windows NT API integration, the mathematical metrics formulation, and the visual heatmap UI. I focused on the Linux FIEMAP ioctl engine, the synthetic aging simulation, and FIO micro-benchmarking. We are strictly adhering to all four course deadlines: Synopsis submission on 14 October, today's presentation on 15 October, our comprehensive final report on 13 November, and our final live project demonstration on 14 November 2026."`,
+      
+      // Slide 14
+      `<strong>[SPEAKER: KUSHAL K | 13:45 - 14:15]:</strong> "To conclude, file fragmentation remains a critical operating system performance bottleneck even in the era of solid-state storage. By combining low-level kernel APIs with multidimensional mathematical modeling, our File Fragmentation Analyzer provides developers and system administrators with the deep visibility needed to maintain storage health. Here are our IEEE Transactions references from IEEE Xplore, spanning IEEE TCAD 2026, IEEE Transactions on Computers 2026, and IEEE Transactions on Mobile Computing."`,
+      
+      // Slide 15
+      `<strong>[JOINT: LIKHITH V & KUSHAL K | 14:15 - 15:00]:</strong> "Thank you for your time and attention! We have also prepared an initial working prototype in Python and C that queries native NTFS extents and computes real-time fragmentation metrics. We are now delighted to invite questions, feedback, and viva discussion from our respected faculty."`
+    ];
+
+    function updateSlide() {
+      slides.forEach((slide, idx) => {
+        slide.classList.toggle('active', idx === currentSlide);
+      });
+
+      const currentElem = slides[currentSlide];
+      const speaker = currentElem.getAttribute('data-speaker') || 'Team';
+      const timeStr = currentElem.getAttribute('data-time') || '';
+
+      document.getElementById('current-slide-num').textContent = currentSlide + 1;
+      document.getElementById('total-slides').textContent = totalSlides;
+
+      // Update speaker badge in top bar
+      document.getElementById('speaker-name').textContent = `Speaker: ${speaker}`;
+      const speakerDot = document.querySelector('.speaker-dot');
+      if (speaker.includes('Likhith')) {
+        speakerDot.style.background = 'var(--accent-green)';
+        speakerDot.style.boxShadow = '0 0 8px var(--accent-green)';
+      } else if (speaker.includes('Kushal')) {
+        speakerDot.style.background = 'var(--accent-purple)';
+        speakerDot.style.boxShadow = '0 0 8px var(--accent-purple)';
+      } else {
+        speakerDot.style.background = 'var(--accent-cyan)';
+        speakerDot.style.boxShadow = '0 0 8px var(--accent-cyan)';
+      }
+
+      // Progress bar
+      const pct = ((currentSlide + 1) / totalSlides) * 100;
+      document.getElementById('progress-fill').style.width = `${pct}%`;
+
+      // Update notes
+      document.getElementById('notes-slide-title').innerHTML = `Speaker Script (Slide ${currentSlide + 1} of ${totalSlides}) • <span style="color:var(--text-muted); font-size:0.8rem;">${timeStr}</span>`;
+      document.getElementById('notes-body').innerHTML = speakerNotes[currentSlide] || "No speaker notes for this slide.";
+    }
+
+    function nextSlide() {
+      if (currentSlide < totalSlides - 1) {
+        currentSlide++;
+        updateSlide();
+      }
+    }
+
+    function prevSlide() {
+      if (currentSlide > 0) {
+        currentSlide--;
+        updateSlide();
+      }
+    }
+
+    // Keyboard controls
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') {
+        e.preventDefault();
+        nextSlide();
+      } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+        e.preventDefault();
+        prevSlide();
+      } else if (e.key === 'n' || e.key === 'N') {
+        toggleNotes();
+      } else if (e.key === 'f' || e.key === 'F') {
+        toggleFullscreen();
+      } else if (e.key === 't' || e.key === 'T') {
+        toggleTimer();
+      }
+    });
+
+    document.getElementById('next-btn').addEventListener('click', nextSlide);
+    document.getElementById('prev-btn').addEventListener('click', prevSlide);
+
+    // Notes toggle
+    function toggleNotes() {
+      const drawer = document.getElementById('notes-drawer');
+      drawer.classList.toggle('open');
+    }
+    document.getElementById('btn-toggle-notes').addEventListener('click', toggleNotes);
+
+    // Fullscreen toggle
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(err => console.log(err));
+      } else {
+        document.exitFullscreen().catch(err => console.log(err));
+      }
+    }
+    document.getElementById('btn-fullscreen').addEventListener('click', toggleFullscreen);
+
+    // 15-Minute Countdown Timer
+    let totalSeconds = 15 * 60; // 900 seconds
+    let timerRunning = false;
+    let timerInterval = null;
+
+    const timerDisplay = document.getElementById('timer');
+    const toggleTimerBtn = document.getElementById('btn-toggle-timer');
+
+    function updateTimerDisplay() {
+      const mins = Math.floor(totalSeconds / 60);
+      const secs = totalSeconds % 60;
+      timerDisplay.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+
+      if (totalSeconds <= 120 && totalSeconds > 60) {
+        timerDisplay.className = 'timer-display warning';
+      } else if (totalSeconds <= 60) {
+        timerDisplay.className = 'timer-display danger';
+      } else {
+        timerDisplay.className = 'timer-display';
+      }
+    }
+
+    function toggleTimer() {
+      if (!timerRunning) {
+        timerRunning = true;
+        toggleTimerBtn.textContent = '⏸ Pause';
+        toggleTimerBtn.style.borderColor = 'var(--accent-amber)';
+        timerInterval = setInterval(() => {
+          if (totalSeconds > 0) {
+            totalSeconds--;
+            updateTimerDisplay();
+          } else {
+            clearInterval(timerInterval);
+            timerRunning = false;
+            toggleTimerBtn.textContent = '▶ Done';
+          }
+        }, 1000);
+      } else {
+        timerRunning = false;
+        clearInterval(timerInterval);
+        toggleTimerBtn.textContent = '▶ Resume';
+        toggleTimerBtn.style.borderColor = 'var(--border-color)';
+      }
+    }
+
+    function resetTimer() {
+      clearInterval(timerInterval);
+      timerRunning = false;
+      totalSeconds = 15 * 60;
+      toggleTimerBtn.textContent = '▶ Start';
+      toggleTimerBtn.style.borderColor = 'var(--border-color)';
+      updateTimerDisplay();
+    }
+
+    timerDisplay.addEventListener('click', toggleTimer);
+    toggleTimerBtn.addEventListener('click', toggleTimer);
+    document.getElementById('btn-reset-timer').addEventListener('click', resetTimer);
+
+    // Initial load
+    updateSlide();
+  </script>
+</body>
+</html>

@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Storage Architecture & File Fragmentation Audit Report</title>
+    <style>
+        :root {
+            --bg: #0B0F17;
+            --panel: #161F2E;
+            --card: #1E293B;
+            --border: #334155;
+            --accent: #38BDF8;
+            --green: #22C55E;
+            --orange: #F97316;
+            --red: #EF4444;
+            --purple: #A855F7;
+            --text: #F8FAFC;
+            --subtext: #94A3B8;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 40px;
+        }
+        .header {
+            border-bottom: 2px solid var(--border);
+            padding-bottom: 20px;
+            margin-bottom: 30px;
+        }
+        .header h1 {
+            color: var(--accent);
+            margin: 0 0 8px 0;
+            font-size: 26px;
+            letter-spacing: -0.5px;
+        }
+        .header .meta {
+            color: var(--subtext);
+            font-size: 14px;
+            line-height: 1.6;
+        }
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+            margin-bottom: 30px;
+        }
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 18px;
+        }
+        .card h4 {
+            margin: 0;
+            font-size: 12px;
+            color: var(--subtext);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .card .value {
+            font-size: 26px;
+            font-weight: 700;
+            margin: 8px 0 4px 0;
+        }
+        .card .sub {
+            font-size: 12px;
+            color: var(--accent);
+        }
+        .panel {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 24px;
+            margin-bottom: 30px;
+        }
+        .panel h2 {
+            margin-top: 0;
+            font-size: 18px;
+            color: var(--accent);
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 10px;
+        }
+        .heatmap-container {
+            background: #090D14;
+            padding: 20px;
+            border-radius: 6px;
+            border: 1px solid var(--border);
+            overflow-x: auto;
+        }
+        .legend {
+            display: flex;
+            gap: 20px;
+            margin-top: 14px;
+            font-size: 12px;
+            color: var(--subtext);
+        }
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .legend-color {
+            width: 14px;
+            height: 14px;
+            border-radius: 2px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 16px;
+            font-size: 13px;
+        }
+        th, td {
+            padding: 10px 14px;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+        }
+        th {
+            background: var(--card);
+            color: var(--accent);
+        }
+        tr:hover {
+            background: rgba(255, 255, 255, 0.02);
+        }
+        .tag {
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+        .tag-green { background: rgba(34, 197, 94, 0.2); color: var(--green); }
+        .tag-red { background: rgba(239, 68, 68, 0.2); color: var(--red); }
+        .references {
+            font-size: 12px;
+            color: var(--subtext);
+            line-height: 1.8;
+            margin-top: 40px;
+            border-top: 1px solid var(--border);
+            padding-top: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>SYSTEM PERFORMANCE &amp; STORAGE ARCHITECTURE: FILE FRAGMENTATION ANALYZER</h1>
+        <div class="meta">
+            <strong>Department:</strong> Department of Electronics &amp; Communication Engineering • OS Mini Project 2026<br>
+            <strong>Project Team Members:</strong> Likhith V (USN: <code>1NT24EC071</code>) &amp; Kushal K (USN: <code>1NT24EC070</code>)<br>
+            <strong>Target Analyzed:</strong> <code>simulated_ext4_workload.db</code> | <strong>File System:</strong> <code>Simulated-EXT4</code> | <strong>Cluster Size:</strong> 4,096 B
+        </div>
+    </div>
+
+    <div class="grid">
+        <div class="card">
+            <h4>Fragmentation Index (FI)</h4>
+            <div class="value" style="color: var(--red);">
+                93.75%
+            </div>
+            <div class="sub">Health: CRITICAL_FRAGMENTATION</div>
+        </div>
+        <div class="card">
+            <h4>Read Amplification (RAF)</h4>
+            <div class="value">16.0x</div>
+            <div class="sub">Cassuto et al., IEEE TIT 2025</div>
+        </div>
+        <div class="card">
+            <h4>HDD Arm Seek Penalty</h4>
+            <div class="value">+189.9 ms</div>
+            <div class="sub">Est. Throughput: 25.37 MB/s</div>
+        </div>
+        <div class="card">
+            <h4>SSD FTL Wear Multiplier</h4>
+            <div class="value" style="color: var(--red);">
+                2.88x
+            </div>
+            <div class="sub">Wear Risk: SEVERE (HMB Thrash: 5%)</div>
+        </div>
+    </div>
+
+    <div class="panel">
+        <h2>Spatial Physical Extent Allocation Heatmap</h2>
+        <div class="heatmap-container">
+            <svg width="840" height="84" viewBox="0 0 840 84">
+                <rect x="0" y="0" width="18" height="18" rx="2" fill="#22C55E"/>
+<rect x="21" y="0" width="18" height="18" rx="2" fill="#22C55E"/>
+<rect x="42" y="0" width="18" height="18" rx="2" fill="#22C55E"/>
+<rect x="63" y="0" width="18" height="18" rx="2" fill="#22C55E"/>
+<rect x="84" y="0" width="18" height="18" rx="2" fill="#22C55E"/>
+<rect x="105" y="0" width="18" height="18" rx="2" fill="#F97316"/>
+<rect x="126" y="0" width="18" height="18" rx="2" fill="#F97316"/>
+<rect x="147" y="0" width="18" height="18" rx="2" fill="#F97316"/>
+<rect x="168" y="0" width="18" height="18" rx="2" fill="#F97316"/>
+<rect x="189" y="0" width="18" height="18" rx="2" fill="#F97316"/>
+<rect x="210" y="0" width="18" height="18" rx="2" fill="#F97316"/>
+<rect x="231" y="0" width="18" height="18" rx="2" fill="#F97316"/>
+<rect x="252" y="0" width="18" height="18" rx="2" fill="#F97316"/>
+<rect x="273" y="0" width="18" height="18" rx="2" fill="#F97316"/>
+<rect x="294" y="0" width="18" height="18" rx="2" fill="#F97316"/>
+<rect x="315" y="0" width="18" height="18" rx="2" fill="#EF4444"/>
+<rect x="336" y="0" width="18" height="18" rx="2" fill="#EF4444"/>
+<rect x="357" y="0" width="18" height="18" rx="2" fill="#F97316"/>
+<rect x="378" y="0" width="18" height="18" rx="2" fill="#F97316"/>
+<rect x="399" y="0" width="18" height="18" rx="2" fill="#EF4444"/>
+<rect x="420" y="0" width="18" height="18" rx="2" fill="#EF4444"/>
+<rect x="441" y="0" width="18" height="18" rx="2" fill="#EF4444"/>
+<rect x="462" y="0" width="18" height="18" rx="2" fill="#EF4444"/>
+<rect x="483" y="0" width="18" height="18" rx="2" fill="#A855F7"/>
+<rect x="504" y="0" width="18" height="18" rx="2" fill="#A855F7"/>
+<rect x="525" y="0" width="18" height="18" rx="2" fill="#A855F7"/>
+<rect x="546" y="0" width="18" height="18" rx="2" fill="#A855F7"/>
+<rect x="567" y="0" width="18" height="18" rx="2" fill="#A855F7"/>
+<rect x="588" y="0" width="18" height="18" rx="2" fill="#A855F7"/>
+<rect x="609" y="0" width="18" height="18" rx="2" fill="#A855F7"/>
+<rect x="630" y="0" width="18" height="18" rx="2" fill="#A855F7"/>
+<rect x="651" y="0" width="18" height="18" rx="2" fill="#A855F7"/>
+<rect x="672" y="0" width="18" height="18" rx="2" fill="#A855F7"/>
+<rect x="693" y="0" width="18" height="18" rx="2" fill="#A855F7"/>
+<rect x="714" y="0" width="18" height="18" rx="2" fill="#A855F7"/>
+<rect x="735" y="0" width="18" height="18" rx="2" fill="#A855F7"/>
+<rect x="756" y="0" width="18" height="18" rx="2" fill="#EF4444"/>
+<rect x="777" y="0" width="18" height="18" rx="2" fill="#EF4444"/>
+<rect x="798" y="0" width="18" height="18" rx="2" fill="#EF4444"/>
+<rect x="819" y="0" width="18" height="18" rx="2" fill="#EF4444"/>
+<rect x="0" y="21" width="18" height="18" rx="2" fill="#F97316"/>
+<rect x="21" y="21" width="18" height="18" rx="2" fill="#F97316"/>
+<rect x="42" y="21" width="18" height="18" rx="2" fill="#F97316"/>
+<rect x="63" y="21" width="18" height="18" rx="2" fill="#F97316"/>
+<rect x="84" y="21" width="18" height="18" rx="2" fill="#F97316"/>
+<rect x="105" y="21" width="18" height="18" rx="2" fill="#A855F7"/>
+<rect x="126" y="21" width="18" height="18" rx="2" fill="#A855F7"/>
+<rect x="147" y="21" width="18" height="18" rx="2" fill="#A855F7"/>
+<rect x="168" y="21" width="18" height="18" rx="2" fill="#A855F7"/>
+<rect x="189" y="21" width="18" height="18" rx="2" fill="#A855F7"/>
+<rect x="210" y="21" width="18" height="18" rx="2" fill="#A855F7"/>
+<rect x="231" y="21" width="18" height="18" rx="2" fill="#A855F7"/>
+<rect x="252" y="21" width="18" height="18" rx="2" fill="#A855F7"/>
+<rect x="273" y="21" width="18" height="18" rx="2" fill="#A855F7"/>
+<rect x="294" y="21" width="18" height="18" rx="2" fill="#A855F7"/>
+<rect x="315" y="21" width="18" height="18" rx="2" fill="#A855F7"/>
+<rect x="336" y="21" width="18" height="18" rx="2" fill="#A855F7"/>
+<rect x="357" y="21" width="18" height="18" rx="2" fill="#A855F7"/>
+<rect x="378" y="21" width="18" height="18" rx="2" fill="#A855F7"/>
+<rect x="399" y="21" width="18" height="18" rx="2" fill="#A855F7"/>
+<rect x="420" y="21" width="18" height="18" rx="2" fill="#A855F7"/>
+<rect x="441" y="21" width="18" height="18" rx="2" fill="#A855F7"/>
+<rect x="462" y="21" width="18" height="18" rx="2" fill="#A855F7"/>
+<rect x="483" y="21" width="18" height="18" rx="2" fill="#A855F7"/>
+<rect x="504" y="21" width="18" height="18" rx="2" fill="#A855F7"/>
+<rect x="525" y="21" width="18" height="18" rx="2" fill="#A855F7"/>
+<rect x="546" y="21" width="18" height="18" rx="2" fill="#A855F7"/>
+<rect x="567" y="21" width="18" height="18" rx="2" fill="#A855F7"/>
+<rect x="588" y="21" width="18" height="18" rx="2" fill="#A855F7"/>
+<rect x="609" y="21" width="18" height="18" rx="2" fill="#A855F7"/>
+<rect x="630" y="21" width="18" height="18" rx="2" fill="#A855F7"/>
+<rect x="651" y="21" width="18" height="18" rx="2" fill="#A855F7"/>
+<rect x="672" y="21" width="18" height="18" rx="2" fill="#A855F7"/>
+<rect x="693" y="21" width="18" height="18" rx="2" fill="#A855F7"/>
+<rect x="714" y="21" width="18" height="18" rx="2" fill="#A855F7"/>
+<rect x="735" y="21" width="18" height="18" rx="2" fill="#A855F7"/>
+<rect x="756" y="21" width="18" height="18" rx="2" fill="#A855F7"/>
+<rect x="777" y="21" width="18" height="18" rx="2" fill="#A855F7"/>
+<rect x="798" y="21" width="18" height="18" rx="2" fill="#A855F7"/>
+<rect x="819" y="21" width="18" height="18" rx="2" fill="#A855F7"/>
+<rect x="0" y="42" width="18" height="18" rx="2" fill="#A855F7"/>
+<rect x="21" y="42" width="18" height="18" rx="2" fill="#A855F7"/>
+<rect x="42" y="42" width="18" height="18" rx="2" fill="#A855F7"/>
+<rect x="63" y="42" width="18" height="18" rx="2" fill="#A855F7"/>
+<rect x="84" y="42" width="18" height="18" rx="2" fill="#A855F7"/>
+<rect x="105" y="42" width="18" height="18" rx="2" fill="#A855F7"/>
+<rect x="126" y="42" width="18" height="18" rx="2" fill="#A855F7"/>
+<rect x="147" y="42" width="18" height="18" rx="2" fill="#A855F7"/>
+<rect x="168" y="42" width="18" height="18" rx="2" fill="#F97316"/>
+<rect x="189" y="42" width="18" height="18" rx="2" fill="#F97316"/>
+<rect x="210" y="42" width="18" height="18" rx="2" fill="#F97316"/>
+<rect x="231" y="42" width="18" height="18" rx="2" fill="#F97316"/>
+<rect x="252" y="42" width="18" height="18" rx="2" fill="#F97316"/>
+<rect x="273" y="42" width="18" height="18" rx="2" fill="#F97316"/>
+<rect x="294" y="42" width="18" height="18" rx="2" fill="#F97316"/>
+<rect x="315" y="42" width="18" height="18" rx="2" fill="#EF4444"/>
+<rect x="336" y="42" width="18" height="18" rx="2" fill="#EF4444"/>
+<rect x="357" y="42" width="18" height="18" rx="2" fill="#EF4444"/>
+<rect x="378" y="42" width="18" height="18" rx="2" fill="#EF4444"/>
+<rect x="399" y="42" width="18" height="18" rx="2" fill="#EF4444"/>
+<rect x="420" y="42" width="18" height="18" rx="2" fill="#EF4444"/>
+<rect x="441" y="42" width="18" height="18" rx="2" fill="#EF4444"/>
+<rect x="462" y="42" width="18" height="18" rx="2" fill="#EF4444"/>
+<rect x="483" y="42" width="18" height="18" rx="2" fill="#A855F7"/>
+<rect x="504" y="42" width="18" height="18" rx="2" fill="#A855F7"/>
+<rect x="525" y="42" width="18" height="18" rx="2" fill="#A855F7"/>
+<rect x="546" y="42" width="18" height="18" rx="2" fill="#A855F7"/>
+<rect x="567" y="42" width="18" height="18" rx="2" fill="#A855F7"/>
+<rect x="588" y="42" width="18" height="18" rx="2" fill="#A855F7"/>
+<rect x="609" y="42" width="18" height="18" rx="2" fill="#EF4444"/>
+<rect x="630" y="42" width="18" height="18" rx="2" fill="#EF4444"/>
+<rect x="651" y="42" width="18" height="18" rx="2" fill="#EF4444"/>
+<rect x="672" y="42" width="18" height="18" rx="2" fill="#EF4444"/>
+<rect x="693" y="42" width="18" height="18" rx="2" fill="#EF4444"/>
+<rect x="714" y="42" width="18" height="18" rx="2" fill="#EF4444"/>
+<rect x="735" y="42" width="18" height="18" rx="2" fill="#EF4444"/>
+<rect x="756" y="42" width="18" height="18" rx="2" fill="#EF4444"/>
+<rect x="777" y="42" width="18" height="18" rx="2" fill="#EF4444"/>
+<rect x="798" y="42" width="18" height="18" rx="2" fill="#EF4444"/>
+<rect x="819" y="42" width="18" height="18" rx="2" fill="#A855F7"/>
+<rect x="0" y="63" width="18" height="18" rx="2" fill="#A855F7"/>
+<rect x="21" y="63" width="18" height="18" rx="2" fill="#A855F7"/>
+<rect x="42" y="63" width="18" height="18" rx="2" fill="#A855F7"/>
+<rect x="63" y="63" width="18" height="18" rx="2" fill="#A855F7"/>
+<rect x="84" y="63" width="18" height="18" rx="2" fill="#A855F7"/>
+<rect x="105" y="63" width="18" height="18" rx="2" fill="#A855F7"/>
+<rect x="126" y="63" width="18" height="18" rx="2" fill="#A855F7"/>
+<rect x="147" y="63" width="18" height="18" rx="2" fill="#A855F7"/>
+<rect x="168" y="63" width="18" height="18" rx="2" fill="#A855F7"/>
+<rect x="189" y="63" width="18" height="18" rx="2" fill="#A855F7"/>
+<rect x="210" y="63" width="18" height="18" rx="2" fill="#A855F7"/>
+<rect x="231" y="63" width="18" height="18" rx="2" fill="#A855F7"/>
+<rect x="252" y="63" width="18" height="18" rx="2" fill="#A855F7"/>
+<rect x="273" y="63" width="18" height="18" rx="2" fill="#A855F7"/>
+<rect x="294" y="63" width="18" height="18" rx="2" fill="#A855F7"/>
+<rect x="315" y="63" width="18" height="18" rx="2" fill="#A855F7"/>
+<rect x="336" y="63" width="18" height="18" rx="2" fill="#A855F7"/>
+<rect x="357" y="63" width="18" height="18" rx="2" fill="#A855F7"/>
+<rect x="378" y="63" width="18" height="18" rx="2" fill="#A855F7"/>
+<rect x="399" y="63" width="18" height="18" rx="2" fill="#A855F7"/>
+<rect x="420" y="63" width="18" height="18" rx="2" fill="#A855F7"/>
+<rect x="441" y="63" width="18" height="18" rx="2" fill="#A855F7"/>
+<rect x="462" y="63" width="18" height="18" rx="2" fill="#A855F7"/>
+<rect x="483" y="63" width="18" height="18" rx="2" fill="#F97316"/>
+<rect x="504" y="63" width="18" height="18" rx="2" fill="#F97316"/>
+<rect x="525" y="63" width="18" height="18" rx="2" fill="#F97316"/>
+<rect x="546" y="63" width="18" height="18" rx="2" fill="#F97316"/>
+<rect x="567" y="63" width="18" height="18" rx="2" fill="#F97316"/>
+<rect x="588" y="63" width="18" height="18" rx="2" fill="#F97316"/>
+<rect x="609" y="63" width="18" height="18" rx="2" fill="#F97316"/>
+<rect x="630" y="63" width="18" height="18" rx="2" fill="#F97316"/>
+<rect x="651" y="63" width="18" height="18" rx="2" fill="#F97316"/>
+<rect x="672" y="63" width="18" height="18" rx="2" fill="#F97316"/>
+<rect x="693" y="63" width="18" height="18" rx="2" fill="#F97316"/>
+<rect x="714" y="63" width="18" height="18" rx="2" fill="#F97316"/>
+<rect x="735" y="63" width="18" height="18" rx="2" fill="#F97316"/>
+<rect x="756" y="63" width="18" height="18" rx="2" fill="#F97316"/>
+<rect x="777" y="63" width="18" height="18" rx="2" fill="#F97316"/>
+<rect x="798" y="63" width="18" height="18" rx="2" fill="#F97316"/>
+<rect x="819" y="63" width="18" height="18" rx="2" fill="#F97316"/>
+            </svg>
+        </div>
+        <div class="legend">
+            <div class="legend-item"><div class="legend-color" style="background: var(--green);"></div> Contiguous Run</div>
+            <div class="legend-item"><div class="legend-color" style="background: var(--orange);"></div> Disjoint Fragment Gap</div>
+            <div class="legend-item"><div class="legend-color" style="background: var(--purple);"></div> Inode Tree Bloat (eh_depth &ge; 1)</div>
+            <div class="legend-item"><div class="legend-color" style="background: #1E293B;"></div> Free / Unallocated Blocks</div>
+        </div>
+    </div>
+
+    <div class="panel">
+        <h2>Low-Level Kernel VFS &amp; Hardware Telemetry</h2>
+        <table>
+            <tr><th>Metric Description</th><th>Diagnostic Measurement</th><th>Architectural Impact</th></tr>
+            <tr>
+                <td><strong>Physical Extents Mapped</strong></td>
+                <td>16 extents (Optimal Contiguous: 1)</td>
+                <td>Non-contiguous extents force I/O request splitting in block scheduler.</td>
+            </tr>
+            <tr>
+                <td><strong>Inode Extent Tree Depth</strong></td>
+                <td>Depth = 1 (Spilled into auxiliary B-tree blocks)</td>
+                <td>Extents exceeding 4 inline entries cause secondary metadata disk reads.</td>
+            </tr>
+            <tr>
+                <td><strong>Mean Physical LBA Dispersal Gap</strong></td>
+                <td>12,218.13 sectors</td>
+                <td>Spatial distance between extents across storage media platter/flash.</td>
+            </tr>
+            <tr>
+                <td><strong>Kernel Scan Overhead</strong></td>
+                <td>0.156 ms</td>
+                <td><span class="tag tag-green">PASSED (&lt; 50 ms Specification)</span></td>
+            </tr>
+            <tr>
+                <td><strong>Defragmentation Advisory</strong></td>
+                <td colspan="2"><strong>URGENT: High I/O degradation and SSD wear. Perform defragmentation.</strong></td>
+            </tr>
+        </table>
+    </div>
+
+    <div class="panel">
+        <h2>Detailed Extent Table (Top 50 Extents)</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Extent #</th>
+                    <th>Logical Offset (Clusters)</th>
+                    <th>Physical LBA / LCN</th>
+                    <th>Length (Clusters)</th>
+                    <th>Contiguity State</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr><td>#1</td><td>0</td><td>524,288</td><td>13</td><td><span class='tag tag-green'>Contiguous</span></td></tr><tr><td>#2</td><td>13</td><td>538,254</td><td>32</td><td><span class='tag tag-red'>DISJOINT GAP</span></td></tr><tr><td>#3</td><td>45</td><td>539,455</td><td>8</td><td><span class='tag tag-red'>DISJOINT GAP</span></td></tr><tr><td>#4</td><td>53</td><td>540,567</td><td>5</td><td><span class='tag tag-red'>DISJOINT GAP</span></td></tr><tr><td>#5</td><td>58</td><td>543,770</td><td>14</td><td><span class='tag tag-red'>DISJOINT GAP</span></td></tr><tr><td>#6</td><td>72</td><td>551,076</td><td>43</td><td><span class='tag tag-red'>DISJOINT GAP</span></td></tr><tr><td>#7</td><td>115</td><td>558,870</td><td>11</td><td><span class='tag tag-red'>DISJOINT GAP</span></td></tr><tr><td>#8</td><td>126</td><td>575,568</td><td>15</td><td><span class='tag tag-red'>DISJOINT GAP</span></td></tr><tr><td>#9</td><td>141</td><td>595,437</td><td>139</td><td><span class='tag tag-red'>DISJOINT GAP</span></td></tr><tr><td>#10</td><td>280</td><td>596,573</td><td>23</td><td><span class='tag tag-red'>DISJOINT GAP</span></td></tr><tr><td>#11</td><td>303</td><td>615,114</td><td>25</td><td><span class='tag tag-red'>DISJOINT GAP</span></td></tr><tr><td>#12</td><td>328</td><td>621,782</td><td>19</td><td><span class='tag tag-red'>DISJOINT GAP</span></td></tr><tr><td>#13</td><td>347</td><td>645,391</td><td>31</td><td><span class='tag tag-red'>DISJOINT GAP</span></td></tr><tr><td>#14</td><td>378</td><td>666,845</td><td>2</td><td><span class='tag tag-red'>DISJOINT GAP</span></td></tr><tr><td>#15</td><td>380</td><td>689,956</td><td>77</td><td><span class='tag tag-red'>DISJOINT GAP</span></td></tr><tr><td>#16</td><td>457</td><td>708,017</td><td>55</td><td><span class='tag tag-red'>DISJOINT GAP</span></td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="references">
+        <strong>Academic References (IEEE Xplore Digital Library):</strong><br>
+        [1] H. Choi, Y. Eom et al., "File Fragmentation in Mobile Devices: Measurement, Evaluation, and Treatment," <em>IEEE Transactions on Mobile Computing (TMC)</em>, vol. 18, no. 9, pp. 2062–2076, 2019.<br>
+        [2] K. Zhang, M. Lin et al., "Fraggle: Reducing File Fragmentation on DRAM-Less SSD," <em>IEEE Transactions on Computer-Aided Design of Integrated Circuits and Systems (TCAD)</em>, vol. 45, no. 3, pp. 1262–1275, Jan. 2025.<br>
+        [3] Y. Cassuto et al., "Reducing Fragmentation in Data Deduplication Systems via Partial Repetition and Coding," <em>IEEE Transactions on Information Theory (TIT)</em>, vol. 71, no. 11, pp. 8324–8345, Nov. 2025.
+    </div>
+</body>
+</html>

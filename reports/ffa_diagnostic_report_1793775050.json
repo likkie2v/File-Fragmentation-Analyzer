@@ -1,0 +1,155 @@
+{
+  "audit_timestamp": 1793775050,
+  "project": "File Fragmentation Analyzer",
+  "department": "Electronics & Communication Engineering",
+  "team": [
+    {
+      "name": "Likhith V",
+      "usn": "1NT24EC071"
+    },
+    {
+      "name": "Kushal K",
+      "usn": "1NT24EC070"
+    }
+  ],
+  "metrics": {
+    "filepath": "simulated_ext4_workload.db",
+    "filesystem_type": "Simulated-EXT4",
+    "file_size_bytes": 2097152,
+    "cluster_size_bytes": 4096,
+    "total_clusters": 512,
+    "actual_extents": 16,
+    "optimal_extents": 1,
+    "fragmentation_index": 93.75,
+    "normalized_cluster_fi": 0.0294,
+    "read_amplification_factor": 16.0,
+    "average_extent_length_clusters": 32.0,
+    "average_extent_length_kb": 128.0,
+    "lba_dispersal_factor": 12218.13,
+    "inode_extent_tree_depth": 1,
+    "inode_metadata_bloat": true,
+    "scan_overhead_ms": 0.156,
+    "target_overhead_met": true,
+    "estimated_hdd_seek_latency_ms": 189.9,
+    "predicted_hdd_throughput_mb_s": 25.37,
+    "ssd_ftl_wear_risk": "SEVERE",
+    "ssd_ftl_write_amplification": 2.88,
+    "dramless_hmb_eviction_prob": 0.047,
+    "health_status": "CRITICAL_FRAGMENTATION",
+    "defrag_recommendation": "URGENT: High I/O degradation and SSD wear. Perform defragmentation."
+  },
+  "extents": [
+    {
+      "extent_id": 1,
+      "logical_offset": 0,
+      "physical_lba": 524288,
+      "length": 13,
+      "is_contiguous": true
+    },
+    {
+      "extent_id": 2,
+      "logical_offset": 13,
+      "physical_lba": 538254,
+      "length": 32,
+      "is_contiguous": false
+    },
+    {
+      "extent_id": 3,
+      "logical_offset": 45,
+      "physical_lba": 539455,
+      "length": 8,
+      "is_contiguous": false
+    },
+    {
+      "extent_id": 4,
+      "logical_offset": 53,
+      "physical_lba": 540567,
+      "length": 5,
+      "is_contiguous": false
+    },
+    {
+      "extent_id": 5,
+      "logical_offset": 58,
+      "physical_lba": 543770,
+      "length": 14,
+      "is_contiguous": false
+    },
+    {
+      "extent_id": 6,
+      "logical_offset": 72,
+      "physical_lba": 551076,
+      "length": 43,
+      "is_contiguous": false
+    },
+    {
+      "extent_id": 7,
+      "logical_offset": 115,
+      "physical_lba": 558870,
+      "length": 11,
+      "is_contiguous": false
+    },
+    {
+      "extent_id": 8,
+      "logical_offset": 126,
+      "physical_lba": 575568,
+      "length": 15,
+      "is_contiguous": false
+    },
+    {
+      "extent_id": 9,
+      "logical_offset": 141,
+      "physical_lba": 595437,
+      "length": 139,
+      "is_contiguous": false
+    },
+    {
+      "extent_id": 10,
+      "logical_offset": 280,
+      "physical_lba": 596573,
+      "length": 23,
+      "is_contiguous": false
+    },
+    {
+      "extent_id": 11,
+      "logical_offset": 303,
+      "physical_lba": 615114,
+      "length": 25,
+      "is_contiguous": false
+    },
+    {
+      "extent_id": 12,
+      "logical_offset": 328,
+      "physical_lba": 621782,
+      "length": 19,
+      "is_contiguous": false
+    },
+    {
+      "extent_id": 13,
+      "logical_offset": 347,
+      "physical_lba": 645391,
+      "length": 31,
+      "is_contiguous": false
+    },
+    {
+      "extent_id": 14,
+      "logical_offset": 378,
+      "physical_lba": 666845,
+      "length": 2,
+      "is_contiguous": false
+    },
+    {
+      "extent_id": 15,
+      "logical_offset": 380,
+      "physical_lba": 689956,
+      "length": 77,
+      "is_contiguous": false
+    },
+    {
+      "extent_id": 16,
+      "logical_offset": 457,
+      "physical_lba": 708017,
+      "length": 55,
+      "is_contiguous": false
+    }
+  ]
+}
